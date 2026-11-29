@@ -1,0 +1,48 @@
+LEITURA - app pessoal de leitura na bandeja do Windows
+
+Tudo roda no seu computador, sem conta, sem nuvem e sem custo.
+
+Primeira vez:  de duplo clique em instalar_e_abrir.bat (instala pystray e Pillow
+e abre o app). Depois disso o app inicia sozinho com o Windows, fica na bandeja
+e abre com Ctrl+Alt+L ou clicando no icone.
+
+ABAS
+- Estante: seus livros por status (lendo, quero ler, lido, abandonado). Adicione
+  buscando na Open Library (gratis) ou preenchendo a mao.
+- Registrar: anote uma leitura (minutos e pagina em que parou). O cronometro e
+  opcional: use so se quiser. Ao chegar na ultima pagina o livro vira "lido".
+- Insights: ideias, citacoes e aprendizados, com busca e favoritos. Dica: Win+H
+  liga o ditado por voz do Windows em qualquer campo de texto.
+- Revisao: cada insight volta para voce em 1, 3, 7, 14, 30 e 60 dias
+  ("Lembrei" espaca mais; "Rever amanha" recomeca).
+- Relatorio: tempo, paginas, dias, ritmo e sequencia (7 dias, 30 dias, 12 meses).
+  A meta semanal e opcional e so aparece no relatorio, sem alarme.
+- Ajustes: metas (diaria e semanal), backup na hora e exportar os insights em Markdown.
+- Inicio: faixa da semana, aneis de hoje e da semana contra as metas, "Continue lendo"
+  e calendario do mes (dia azul = meta batida, contorno laranja = leu sem meta).
+- Estante: 3 visoes (prateleira 3D, grade e lista) e busca. Clique no livro para ver detalhes.
+- Perfil: nome, 3 livros favoritos, conquistas e estatisticas totais.
+- Relatorio: alem dos totais, compara o periodo atual com o anterior (7 dias, 30 dias, 12 meses).
+
+DADOS
+- Banco: dados\leitura.db (SQLite). Backup automatico toda semana em
+  dados\backups (guarda os 8 ultimos). Para mudar de computador, copie a pasta.
+- Chave gratis do Google Books (opcional, aba Ajustes): deixa a busca de livros
+  mais rapida e confiavel. Com a chave, o Google e consultado primeiro e a Open
+  Library fica de reserva. A chave fica so no seu computador (banco local).
+- A unica coisa que sai do computador e a busca de livros (Open Library/Google) e as
+  capas, e so quando voce busca. Sem internet, adicione o livro a mao.
+
+OUTROS
+- Para desligar o inicio com o Windows: botao direito no icone da bandeja.
+- Para atualizar o app: Sair pela bandeja, trocar os arquivos e abrir de novo.
+- Testes automaticos (usam pasta temporaria): python testes.py
+
+
+ESTANTE 3D (visao nova na aba Estante)
+- Estante em 3D de verdade (three.js, em static\three, funciona offline). Passe o mouse num livro: ele se destaca. Clique: ele sai da prateleira mostrando a capa. Clique de novo (ou em Abrir) para ver o detalhe. Arraste para girar um pouco.
+- As capas sao baixadas uma vez e guardadas em dados\capas (so de Open Library e Google Books).
+- Se o navegador nao suportar WebGL, o app volta sozinho para a prateleira em CSS.
+
+FONTES (Ajustes > Aparencia: fonte)
+- 7 opcoes: Padrao, Classica, Moderna e Livro, cada uma com versao 'embutida' (Inter, Lora, Merriweather, em static\fontes, offline) e versao 'Windows' (Georgia, Segoe UI). A escolha fica salva neste navegador/janela.

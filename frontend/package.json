@@ -1,0 +1,14 @@
+{
+  "name": "leitura-visual",
+  "private": true,
+  "description": "Gera static/tailwind.css (Tailwind + daisyUI). So e preciso para mudar o visual.",
+  "scripts": {
+    "build": "tailwindcss -i ./input.css -o ../static/tailwind.css --minify",
+    "dev": "tailwindcss -i ./input.css -o ../static/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.3",
+    "daisyui": "5.7.50",
+    "tailwindcss": "4.3.3"
+  }
+}

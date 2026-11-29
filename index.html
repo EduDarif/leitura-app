@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leitura</title>
+<link rel="icon" type="image/png" sizes="256x256" href="/static/icone.png">
+<link rel="shortcut icon" type="image/x-icon" href="/static/icone.ico">
+<meta name="theme-color" content="#1e4ea0">
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="stylesheet" href="/static/bootstrap-icons/bootstrap-icons.min.css">
+<script type="importmap">{"imports":{"three":"/static/three/three.module.min.js","three/addons/":"/static/three/"}}</script>
+  <script>
+  // tema: respeita a escolha salva; sem escolha, segue o Windows
+  try { const t = localStorage.getItem('leitura_tema'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) { }
+  try { const f = localStorage.getItem('leitura_fonte'); if (f && f !== 'padrao') document.documentElement.setAttribute('data-fonte', f); } catch (e) { }
+</script>
+</head>
+<body class="bg-base-200 text-base-content min-h-screen">
+
+<div class="flex min-h-screen">
+  <!-- BARRA LATERAL (telas largas) -->
+  <aside class="hidden lg:flex flex-col w-64 shrink-0 sticky top-0 h-screen bg-base-100 border-r border-base-300 p-5">
+    <div class="flex items-center gap-3 px-2 mb-8">
+      <span class="grid place-items-center size-10 rounded-xl bg-primary text-primary-content text-xl"><i class="bi bi-book-half"></i></span>
+      <div><div class="titulo text-2xl leading-none">Leitura</div><div class="mini mt-1">sua estante pessoal</div></div>
+    </div>
+    <button class="btn btn-primary rounded-full w-full justify-start gap-3 mb-4" id="btn-sessao"><i class="bi bi-play-fill text-lg"></i><span id="btn-sessao-t">Iniciar sessão</span></button>
+    <nav class="flex flex-col gap-1" aria-label="Seções" id="nav">
+      <button class="aba-btn ativa" data-aba="inicio"><i class="bi bi-house"></i> Início</button>
+      <button class="aba-btn" data-aba="estante"><i class="bi bi-bookshelf"></i> Estante</button>
+      <button class="aba-btn" data-aba="registrar"><i class="bi bi-pencil-square"></i> Registrar</button>
+      <button class="aba-btn" data-aba="insights"><i class="bi bi-lightbulb"></i> Insights</button>
+      <button class="aba-btn" data-aba="revisao"><i class="bi bi-arrow-repeat"></i> Revisão <span class="badge badge-accent badge-sm ml-auto hidden badge-rev"></span></button>
+      <button class="aba-btn" data-aba="relatorio"><i class="bi bi-bar-chart"></i> Relatório</button>
+      <button class="aba-btn" data-aba="perfil"><i class="bi bi-person"></i> Perfil</button>
+      <button class="aba-btn" data-aba="ajustes"><i class="bi bi-gear"></i> Ajustes</button>
+    </nav>
+    <div class="mt-auto pt-4 border-t border-base-300 flex items-center gap-2">
+      <button class="btn btn-ghost btn-sm btn-circle" id="tema" aria-label="Alternar tema claro/escuro" title="Alternar tema"><i class="bi bi-moon-stars"></i></button>
+      <span class="mini">Ctrl+Alt+L abre de qualquer lugar</span>
+    </div>
+  </aside>
+
+  <div class="flex-1 min-w-0">
+    <!-- TOPO (celular/janela estreita) -->
+    <header class="lg:hidden sticky top-0 z-20 bg-base-100/90 backdrop-blur border-b border-base-300 px-4 py-3 flex items-center gap-3" style="padding-top:max(.75rem, env(safe-area-inset-top))">
+      <span class="grid place-items-center size-8 rounded-lg bg-primary text-primary-content"><i class="bi bi-book-half"></i></span>
+      <span class="titulo text-xl">Leitura</span>
+      <button class="btn btn-primary btn-sm rounded-full ml-auto" id="btn-sessao2"><i class="bi bi-play-fill"></i><span id="btn-sessao2-t">Sessão</span></button>
+      <button class="btn btn-ghost btn-sm btn-circle" id="tema2" aria-label="Alternar tema claro/escuro"><i class="bi bi-moon-stars"></i></button>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-8 py-6 lg:py-10 pb-28 lg:pb-10">
+
+      <!-- INICIO -->
+      <section class="aba ativa" id="aba-inicio">
+        <div class="flex items-end flex-wrap gap-2 mb-6">
+          <div><p class="mini" id="ini-data"></p><h1 class="titulo text-3xl sm:text-4xl mt-1" id="ini-saudacao">Olá</h1></div>
+          <button class="btn btn-ghost btn-sm rounded-full ml-auto" data-ir="relatorio">Ver relatórios <i class="bi bi-arrow-right"></i></button>
+        </div>
+        <div class="card bg-base-100 border border-base-300 mb-5"><div class="card-body gap-6">
+          <div class="flex justify-between sm:justify-around gap-1" id="ini-semana"></div>
+          <div class="grid sm:grid-cols-2 gap-5" id="ini-aneis"></div>
+          <div class="legenda justify-center"><span><i style="background:var(--color-primary)"></i>Meta batida</span><span><i style="border:1.5px solid var(--color-accent)"></i>Leu, sem meta</span><span><i style="box-shadow:0 0 0 2px var(--color-base-content)"></i>Hoje</span></div>
+        </div></div>
+        <div class="grid lg:grid-cols-5 gap-5">
+          <div class="lg:col-span-3 card bg-base-100 border border-base-300"><div class="card-body gap-4">
+            <div class="flex items-center"><h2 class="titulo text-2xl">Continue lendo</h2><button class="btn btn-ghost btn-xs rounded-full ml-auto" data-ir="estante">Estante</button></div>
+            <div id="ini-continue" class="grid gap-4"></div>
+            <div id="ini-revisao"></div>
+          </div></div>
+          <div class="lg:col-span-2 card bg-base-100 border border-base-300"><div class="card-body gap-3">
+            <div class="flex items-center gap-1">
+              <button class="btn btn-ghost btn-xs btn-circle" id="mes-ant" aria-label="Mês anterior"><i class="bi bi-chevron-left"></i></button>
+              <h2 class="titulo text-xl flex-1 text-center" id="mes-titulo"></h2>
+              <button class="btn btn-ghost btn-xs btn-circle" id="mes-prox" aria-label="Próximo mês"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <div class="mini text-center" id="mes-resumo"></div>
+            <div class="cal" id="cal"></div>
+          </div></div>
+        </div>
+      </section>
+
+      <!-- ESTANTE -->
+      <section class="aba" id="aba-estante">
+        <div class="flex items-end flex-wrap gap-3 mb-5">
+          <div><h1 class="titulo text-3xl sm:text-4xl">Estante</h1><p class="mini mt-1" id="est-contagem"></p></div>
+          <button class="btn btn-primary rounded-full ml-auto" id="btn-novo"><i class="bi bi-plus-lg"></i> Adicionar livro</button>
+        </div>
+        <div class="flex flex-wrap gap-2 items-center mb-6">
+          <label class="input input-bordered input-sm sm:input-md flex items-center gap-2 w-full sm:w-64 rounded-full"><i class="bi bi-search opacity-60"></i><input id="est-busca" placeholder="Buscar por título ou autor" aria-label="Buscar na estante"></label>
+          <div class="flex gap-2 flex-wrap" id="filtros"></div>
+          <div class="join ml-auto" role="group" aria-label="Modo de visualização" id="visoes">
+            <button class="btn btn-sm join-item" data-v="estante3d" title="Estante 3D (WebGL)" aria-label="Estante 3D"><i class="bi bi-box"></i></button>
+            <button class="btn btn-sm join-item" data-v="prateleira" title="Prateleira" aria-label="Prateleira"><i class="bi bi-bookshelf"></i></button>
+            <button class="btn btn-sm join-item" data-v="grade" title="Grade" aria-label="Grade"><i class="bi bi-grid"></i></button>
+            <button class="btn btn-sm join-item" data-v="lista" title="Lista" aria-label="Lista"><i class="bi bi-list-ul"></i></button>
+          </div>
+        </div>
+        <div id="lista-livros"></div>
+      </section>
+
+      <!-- REGISTRAR -->
+      <section class="aba" id="aba-registrar">
+        <h1 class="titulo text-3xl mb-6">Registrar leitura</h1>
+        <div class="grid lg:grid-cols-5 gap-5">
+          <div class="lg:col-span-3 card bg-base-100 border border-base-300">
+            <div class="card-body gap-4">
+              <label class="form-control w-full"><span class="mini mb-1 block">Livro</span>
+                <select class="select select-bordered w-full" id="reg-livro"></select>
+                <span class="mini mt-1 block" id="reg-dica"></span></label>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <label><span class="mini mb-1 block">Data</span><input type="date" class="input input-bordered w-full" id="reg-data"></label>
+                <label><span class="mini mb-1 block">Minutos (opcional)</span><input type="number" min="0" class="input input-bordered w-full" id="reg-min"></label>
+                <label class="col-span-2 sm:col-span-1"><span class="mini mb-1 block">Parei na página</span><input type="number" min="0" class="input input-bordered w-full" id="reg-pag"></label>
+              </div>
+              <label><span class="mini mb-1 block">Insight (opcional) · dica: Win+H dita por voz</span>
+                <textarea class="textarea textarea-bordered w-full" rows="3" id="reg-insight" placeholder="O que ficou na sua cabeça?"></textarea></label>
+              <div><button class="btn btn-primary rounded-full" id="reg-salvar"><i class="bi bi-check2"></i> Salvar leitura</button></div>
+            </div>
+          </div>
+          <div class="lg:col-span-2 flex flex-col gap-5">
+            <div class="card bg-base-100 border border-base-300"><div class="card-body gap-3">
+              <div class="mini">Cronômetro (se quiser usar)</div>
+              <div class="cron" id="cron">00:00</div>
+              <div class="flex gap-2 flex-wrap">
+                <button class="btn btn-primary btn-sm rounded-full" id="cron-play"><i class="bi bi-play-fill"></i> Iniciar</button>
+                <button class="btn btn-outline btn-sm rounded-full" id="cron-usar" disabled>Usar no registro</button>
+              </div>
+            </div></div>
+            <div class="card bg-base-100 border border-base-300"><div class="card-body gap-2">
+              <div class="mini">Últimas leituras</div>
+              <div id="ultimas"></div>
+            </div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSIGHTS -->
+      <section class="aba" id="aba-insights">
+        <h1 class="titulo text-3xl mb-6">Insights</h1>
+        <div class="card bg-base-100 border border-base-300 mb-6"><div class="card-body gap-3">
+          <div class="grid md:grid-cols-3 gap-3">
+            <select class="select select-bordered w-full" id="ins-livro" aria-label="Livro do insight"></select>
+            <textarea class="textarea textarea-bordered w-full md:col-span-2" rows="2" id="ins-texto" aria-label="Texto do insight" placeholder="Nova ideia, citação ou aprendizado (Win+H para ditar)"></textarea>
+          </div>
+          <div><button class="btn btn-primary btn-sm rounded-full" id="ins-salvar"><i class="bi bi-plus-lg"></i> Guardar insight</button></div>
+        </div></div>
+        <div class="flex gap-2 mb-5 flex-wrap items-center">
+          <label class="input input-bordered flex items-center gap-2 w-full sm:max-w-xs"><i class="bi bi-search opacity-60"></i><input id="ins-busca" placeholder="Buscar nos insights" aria-label="Buscar nos insights"></label>
+          <button class="filtro" id="ins-fav"><i class="bi bi-star"></i> Só favoritos</button>
+          <div class="join ml-auto" role="group" aria-label="Agrupamento">
+            <button class="btn btn-sm join-item" id="ins-v-livro"><i class="bi bi-book"></i> Por livro</button>
+            <button class="btn btn-sm join-item" id="ins-v-data"><i class="bi bi-clock-history"></i> Recentes</button>
+          </div>
+        </div>
+        <div id="lista-insights" class="grid gap-4"></div>
+      </section>
+
+      <!-- REVISAO -->
+      <section class="aba" id="aba-revisao">
+        <h1 class="titulo text-3xl mb-6">Revisão</h1>
+        <div class="card bg-base-100 border border-base-300 max-w-3xl mx-auto"><div class="card-body" id="revisao"></div></div>
+      </section>
+
+      <!-- RELATORIO -->
+      <section class="aba" id="aba-relatorio">
+        <h1 class="titulo text-3xl mb-6">Relatório</h1>
+        <div class="flex gap-2 mb-5" id="periodos">
+          <button class="filtro ativo" data-p="semana">7 dias</button>
+          <button class="filtro" data-p="mes">30 dias</button>
+          <button class="filtro" data-p="ano">12 meses</button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5" id="cards-rel"></div>
+        <div class="card bg-base-100 border border-base-300 mb-5"><div class="card-body gap-3" id="comparativo"></div></div>
+        <div class="card bg-base-100 border border-base-300"><div class="card-body gap-2">
+          <div class="mini" id="rel-titulo">Minutos lidos</div><div class="barras" id="barras"></div><div class="rotulos" id="rotulos"></div></div></div>
+        <div class="card bg-base-100 border border-base-300 mt-5"><div class="card-body" id="rel-meta"></div></div>
+      </section>
+
+      <!-- PERFIL -->
+      <section class="aba" id="aba-perfil">
+        <div class="card bg-base-100 border border-base-300 mb-5"><div class="card-body gap-4 sm:flex-row sm:items-center sm:gap-7">
+          <div class="avatar-pf size-24 sm:size-28 text-5xl shrink-0" id="pf-avatar">L</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap" id="pf-nome-box"></div>
+            <div class="flex flex-wrap gap-x-7 gap-y-2 mt-3" id="pf-resumo"></div>
+          </div>
+        </div></div>
+        <div class="grid lg:grid-cols-2 gap-5 mb-5">
+          <div class="card bg-base-100 border border-base-300"><div class="card-body gap-3">
+            <h2 class="titulo text-xl">Livros favoritos</h2>
+            <div class="flex gap-4 pb-3 border-b-8 border-secondary rounded-sm" id="pf-favoritos"></div>
+            <p class="mini">Até 3 livros que marcaram você. Também dá para favoritar pela estante.</p>
+          </div></div>
+          <div class="card bg-base-100 border border-base-300"><div class="card-body gap-3">
+            <div class="flex items-baseline"><h2 class="titulo text-xl">Conquistas</h2><span class="mini ml-auto" id="pf-conq-n"></span></div>
+            <div class="grid gap-2 max-h-80 overflow-auto pr-1" id="pf-conquistas"></div>
+          </div></div>
+        </div>
+        <h2 class="titulo text-2xl mb-3">Estatísticas</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="pf-stats"></div>
+      </section>
+
+      <!-- AJUSTES -->
+      <section class="aba" id="aba-ajustes">
+        <h1 class="titulo text-3xl mb-6">Ajustes</h1>
+        <div class="grid gap-5 max-w-2xl">
+          <div class="card bg-base-100 border border-base-300"><div class="card-body gap-3">
+            <h2 class="titulo text-xl">Aparência: fonte</h2>
+            <p class="mini">Escolha o jeito das letras. As "embutidas" vão dentro do app e ficam iguais em qualquer computador; as "Windows" usam fontes que já existem no sistema.</p>
+            <select class="select select-bordered w-full sm:w-96" id="cfg-fonte" aria-label="Fonte do app"></select>
+            <div class="rounded-2xl bg-base-200 p-4"><div class="titulo text-2xl">Dom Casmurro</div><div class="mini mb-1">Machado de Assis · p. 112 de 256</div><p class="m-0">Os livros que lemos viram parte de nós. Aqui você vê como o texto corrido fica com a fonte escolhida: números 0123456789 e acentos ãéçõ.</p></div>
+          </div></div>
+          <div class="card bg-base-100 border border-base-300"><div class="card-body gap-2">
+            <h2 class="titulo text-xl">Metas (opcionais)</h2>
+            <p class="mini">Aparecem nos anéis do Início e no relatório, sem alarme nem cobrança. Deixe 0 para não ter meta. Sem meta semanal, a semanal vale 7 vezes a diária.</p>
+            <div class="flex gap-x-5 gap-y-2 items-center flex-wrap">
+              <label class="flex items-center gap-2"><input type="number" min="0" class="input input-bordered w-24" id="cfg-meta-dia" aria-label="Meta diária em minutos"> <span class="mini">min por dia</span></label>
+              <label class="flex items-center gap-2"><input type="number" min="0" class="input input-bordered w-24" id="cfg-meta" aria-label="Meta semanal em minutos"> <span class="mini">min por semana</span></label>
+              <button class="btn btn-primary btn-sm rounded-full" id="cfg-salvar">Salvar</button></div>
+          </div></div>
+          <div class="card bg-base-100 border border-base-300"><div class="card-body gap-2">
+            <h2 class="titulo text-xl">Busca de livros: chave do Google Books</h2>
+            <p class="mini">Deixa a busca mais rápida e confiável. É grátis: crie uma chave de API no Google Cloud com a Books API ativada e cole aqui. Fica só no seu computador. Para remover, salve o campo vazio.</p>
+            <div class="flex gap-2 items-center flex-wrap"><input type="password" autocomplete="off" class="input input-bordered w-full sm:w-80" id="cfg-gkey" aria-label="Chave do Google Books" placeholder="Cole a chave aqui">
+              <button class="btn btn-primary btn-sm rounded-full" id="cfg-gkey-salvar">Salvar chave</button></div>
+            <div class="mini" id="cfg-gkey-info"></div>
+          </div></div>
+          <div class="card bg-base-100 border border-base-300"><div class="card-body gap-2">
+            <h2 class="titulo text-xl">Seus dados</h2>
+            <p class="mini">Tudo fica no seu computador, na pasta do app (dados\leitura.db). Backup automático toda semana (guarda os 8 últimos).</p>
+            <div class="flex gap-2 flex-wrap items-center">
+              <button class="btn btn-outline btn-sm rounded-full" id="cfg-backup"><i class="bi bi-hdd"></i> Fazer backup agora</button>
+              <a class="btn btn-outline btn-sm rounded-full" href="/api/exportar" download><i class="bi bi-download"></i> Exportar insights (.md)</a>
+            </div>
+            <span class="mini" id="cfg-backup-info"></span>
+          </div></div>
+          <div class="card bg-base-100 border border-base-300"><div class="card-body gap-2">
+            <h2 class="titulo text-xl">Atalhos</h2>
+            <p class="mini">Ctrl+Alt+L abre o Leitura de qualquer lugar. Win+H liga o ditado por voz do Windows em qualquer campo de texto. O ícone da bandeja tem a opção de iniciar com o Windows.</p>
+          </div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- NAVEGAÇÃO INFERIOR (celular) -->
+<nav class="dock lg:hidden bg-base-100 border-t border-base-300 z-30" aria-label="Seções" id="nav2" style="padding-bottom:env(safe-area-inset-bottom)">
+  <button class="aba-btn dock-btn ativa" data-aba="inicio" aria-label="Início"><i class="bi bi-house text-lg"></i><span class="dock-label">Início</span></button>
+  <button class="aba-btn dock-btn" data-aba="estante" aria-label="Estante"><i class="bi bi-bookshelf text-lg"></i><span class="dock-label">Estante</span></button>
+  <button class="aba-btn dock-btn" data-aba="registrar" aria-label="Registrar"><i class="bi bi-pencil-square text-lg"></i><span class="dock-label">Registrar</span></button>
+  <button class="aba-btn dock-btn" data-aba="insights" aria-label="Insights"><i class="bi bi-lightbulb text-lg"></i><span class="dock-label">Insights</span></button>
+  <button class="aba-btn dock-btn" data-aba="revisao" aria-label="Revisão"><i class="bi bi-arrow-repeat text-lg"></i><span class="dock-label">Revisão <span class="badge badge-accent badge-xs hidden badge-rev"></span></span></button>
+  <button class="aba-btn dock-btn" data-aba="relatorio" aria-label="Relatório"><i class="bi bi-bar-chart text-lg"></i><span class="dock-label">Relatório</span></button>
+  <button class="aba-btn dock-btn" data-aba="perfil" aria-label="Perfil"><i class="bi bi-person text-lg"></i><span class="dock-label">Perfil</span></button>
+  <button class="aba-btn dock-btn" data-aba="ajustes" aria-label="Ajustes"><i class="bi bi-gear text-lg"></i><span class="dock-label">Ajustes</span></button>
+</nav>
+
+<!-- MODAL LIVRO (adicionar/editar) -->
+<dialog id="modal" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-w-xl">
+    <div class="flex items-center mb-3"><h2 class="titulo text-2xl" id="modal-titulo">Adicionar livro</h2>
+      <button class="btn btn-ghost btn-sm btn-circle ml-auto" id="modal-fechar" aria-label="Fechar"><i class="bi bi-x-lg"></i></button></div>
+    <div id="bloco-busca">
+      <div class="join w-full mb-2">
+        <input class="input input-bordered join-item w-full" id="busca-q" aria-label="Buscar livro" placeholder="Buscar por título, autor ou ISBN">
+        <button class="btn btn-primary join-item" id="busca-ir" aria-label="Buscar"><i class="bi bi-search"></i></button>
+      </div>
+      <div id="busca-res" class="mb-2 max-h-64 overflow-auto"></div>
+      <div class="divider my-2 mini">ou preencha à mão</div>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <input class="input input-bordered col-span-2 md:col-span-4 w-full" id="f-titulo" aria-label="Título" placeholder="Título">
+      <input class="input input-bordered col-span-2 w-full" id="f-autor" aria-label="Autor" placeholder="Autor">
+      <input type="number" min="1" class="input input-bordered w-full" id="f-paginas" aria-label="Páginas" placeholder="Páginas">
+      <input type="number" min="0" class="input input-bordered w-full" id="f-atual" aria-label="Página atual" placeholder="Página atual">
+      <select class="select select-bordered col-span-2 md:col-span-4 w-full" id="f-status" aria-label="Status">
+        <option value="quero_ler">Quero ler</option><option value="lendo">Lendo</option><option value="lido">Lido</option><option value="abandonado">Abandonado</option></select>
+    </div>
+    <div class="modal-action"><button class="btn btn-primary rounded-full" id="f-salvar">Salvar</button></div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+</dialog>
+
+<!-- MODAL DETALHE DO LIVRO -->
+<dialog id="modal-det" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-w-lg" id="det-corpo"></div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+</dialog>
+
+<!-- MODAL SESSAO DE LEITURA -->
+<dialog id="modal-sessao" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-w-md" id="ses-corpo"></div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+</dialog>
+
+<!-- MODAL ESCOLHER FAVORITO -->
+<dialog id="modal-fav" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-w-md">
+    <div class="flex items-center mb-2"><h2 class="titulo text-2xl">Escolher favorito</h2>
+      <button class="btn btn-ghost btn-sm btn-circle ml-auto" id="fav-fechar" aria-label="Fechar"><i class="bi bi-x-lg"></i></button></div>
+    <div id="fav-lista" class="max-h-80 overflow-auto"></div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
+</dialog>
+
+<div class="toast toast-center toast-bottom z-50 mb-16 lg:mb-4" id="aviso" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ROT = { lendo: 'Lendo', quero_ler: 'Quero ler', lido: 'Lido', abandonado: 'Abandonado' };
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const fmtData = iso => iso ? iso.slice(0, 10).split('-').reverse().join('/') : '';
+const fmtMin = m => m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`;
+const fmtHM = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0');
+const pctLivro = l => l.paginas ? Math.min(100, Math.round(l.pagina_atual / l.paginas * 100)) : 0;
+const matiz = t => [...(t || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+let livros = [], filtro = 'lendo', editandoId = null, capaSel = '', soFav = false, periodo = 'semana', aviso_t;
+let visao = 'prateleira', buscaEst = '', detId = null, mesSel = null;
+try { visao = localStorage.getItem('leitura_visao') || 'prateleira'; } catch { }
+
+/* capa: imagem, ou um fundo colorido com o titulo quando nao ha capa */
+function capaHtml(l) {
+  const t = l.titulo || '', h = matiz(t);
+  const sem = `<div class="sem" ${l.capa_url ? 'hidden' : ''} style="background:linear-gradient(150deg,hsl(${h} 38% 38%),hsl(${(h + 40) % 360} 42% 22%))">${esc(t.slice(0, 48))}</div>`;
+  return `<div class="capa">${l.capa_url ? `<img src="${esc(l.capa_url)}" alt="" loading="lazy" onerror="this.nextElementSibling.hidden=false;this.remove()">` : ''}${sem}</div>`;
+}
+
+async function api(m, url, body) {
+  const r = await fetch(url, { method: m, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erro || 'Algo deu errado.');
+  return d;
+}
+function aviso(msg, erro) {
+  const el = $('#aviso');
+  el.innerHTML = `<div class="alert ${erro ? 'alert-error' : 'alert-success'} py-2 px-4 shadow-lg"><span>${esc(msg)}</span></div>`;
+  clearTimeout(aviso_t); aviso_t = setTimeout(() => el.innerHTML = '', 3500);
+}
+async function tentar(fn) { try { return await fn(); } catch (e) { aviso(e.message, true); } }
+function confirmar(btn, fn) {  // dois cliques para apagar
+  if (btn.dataset.c) { fn(); return; }
+  const antes = btn.innerHTML; btn.dataset.c = 1; btn.innerHTML = 'Confirmar?';
+  setTimeout(() => { delete btn.dataset.c; btn.innerHTML = antes; }, 3000);
+}
+
+/* ------------------------------------------------ tema */
+function temaAtual() { return document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+function pintarIconeTema() { $$('#tema i, #tema2 i').forEach(i => i.className = 'bi ' + (temaAtual() === 'dark' ? 'bi-sun' : 'bi-moon-stars')); }
+function alternarTema() {
+  const t = temaAtual() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('leitura_tema', t); } catch { }
+  pintarIconeTema();
+}
+$('#tema').onclick = alternarTema; $('#tema2').onclick = alternarTema; pintarIconeTema();
+
+const FONTES_APP = [['padrao', 'Padrão (atual)'], ['classica-emb', 'Clássica · embutida (Merriweather e Lora)'], ['classica-win', 'Clássica · Windows (Georgia)'],
+  ['moderna-emb', 'Moderna · embutida (Inter)'], ['moderna-win', 'Moderna · Windows (Segoe UI)'],
+  ['livro-emb', 'Livro · embutida (títulos Inter, texto Lora)'], ['livro-win', 'Livro · Windows (títulos Segoe UI, texto Georgia)']];
+(function () {
+  const sel = $('#cfg-fonte'); let atual = 'padrao';
+  try { atual = localStorage.getItem('leitura_fonte') || 'padrao'; } catch { }
+  if (!FONTES_APP.some(f => f[0] === atual)) atual = 'padrao';
+  sel.innerHTML = FONTES_APP.map(([k, t]) => `<option value="${k}" ${k === atual ? 'selected' : ''}>${t}</option>`).join('');
+  sel.onchange = () => {
+    const k = sel.value;
+    if (k === 'padrao') document.documentElement.removeAttribute('data-fonte'); else document.documentElement.setAttribute('data-fonte', k);
+    try { localStorage.setItem('leitura_fonte', k); } catch { }
+  };
+})();
+
+/* ------------------------------------------------ abas */
+const CARREGAR = {  // funcoes chamadas so na hora do clique (algumas ficam no segundo bloco de script)
+  inicio: () => carregarInicio(), estante: () => carregarLivros(), registrar: () => prepararRegistro(), insights: () => carregarInsights(),
+  revisao: () => carregarRevisao(), relatorio: () => carregarRel(), perfil: () => carregarPerfil(), ajustes: () => carregarCfg(),
+};
+function mostrar(aba) {
+  $$('.aba').forEach(a => a.classList.toggle('ativa', a.id === 'aba-' + aba));
+  $$('.aba-btn').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
+  const ativo = $('#nav2 .ativa'); if (ativo && ativo.scrollIntoView) ativo.scrollIntoView({ inline: 'center', block: 'nearest' });
+  scrollTo({ top: 0 });
+  tentar(CARREGAR[aba]);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.aba-btn'); if (b) mostrar(b.dataset.aba);
+  const ir = e.target.closest('[data-ir]'); if (ir) mostrar(ir.dataset.ir);
+});
+
+/* ------------------------------------------------ inicio */
+function anel(min, meta, titulo, sub) {
+  const R = 52, C = 2 * Math.PI * R, arco = C * 0.75, pct = meta ? Math.min(1, min / meta) : 0;
+  return `<div class="anel ${meta && min >= meta ? 'batida' : ''}" style="max-width:min(260px,58vw);margin:0 auto;width:100%">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="trilho" cx="60" cy="60" r="${R}" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${arco} ${C}"/>
+      <circle class="arco" cx="60" cy="60" r="${R}" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${arco} ${C}" stroke-dashoffset="${arco * (1 - pct)}" style="opacity:${pct ? 1 : 0}"/>
+    </svg>
+    <div class="centro"><div class="titulo text-base">${titulo}</div><div class="tempo">${fmtHM(min)}</div><div class="mini">${sub}</div></div></div>`;
+}
+const bolaDia = d => `<div class="dia-bola ${d.leu ? 'leu' : ''} ${d.meta_batida ? 'meta' : ''} ${d.hoje ? 'hoje' : ''} ${d.futuro ? 'futuro' : ''}" title="${d.minutos ? fmtMin(d.minutos) : 'sem leitura'}">${d.numero}</div>`;
+async function carregarInicio() {
+  const [r, rev] = await Promise.all([api('GET', '/api/inicio' + (mesSel ? '?mes=' + mesSel : '')), api('GET', '/api/revisao').catch(() => [])]);
+  const h = new Date().getHours(), sa = h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  $('#ini-saudacao').textContent = r.nome ? `${sa}, ${r.nome}` : sa;
+  $('#ini-data').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#ini-semana').innerHTML = r.semana.map(d => `<div class="text-center"><div class="mini mb-1.5 ${d.hoje ? 'font-bold' : ''}">${d.rotulo}</div>${bolaDia(d)}</div>`).join('');
+  $('#ini-aneis').innerHTML =
+    anel(r.hoje_min, r.meta_diaria_min, 'Leitura de hoje', r.meta_diaria_min ? `da meta diária de ${r.meta_diaria_min} min` : 'sem meta diária') +
+    anel(r.semana_min, r.meta_semanal_min, 'Leitura da semana', r.meta_semanal_min ? `da meta semanal de ${r.meta_semanal_min} min` : 'sem meta semanal');
+  $('#ini-continue').innerHTML = r.continue.length ? r.continue.map(l => {
+    const pct = pctLivro(l);
+    return `<div class="flex gap-4 items-center" data-id="${l.id}">
+      <button class="w-16 shrink-0" data-a="abrir" aria-label="Abrir ${esc(l.titulo)}">${capaHtml(l)}</button>
+      <div class="min-w-0 flex-1"><div class="titulo text-lg leading-tight truncate">${esc(l.titulo)}</div><div class="mini truncate">${esc(l.autor)}</div>
+        ${l.paginas ? `<progress class="progress progress-primary h-1.5 w-full mt-2" value="${pct}" max="100"></progress><div class="mini mt-1">p. ${l.pagina_atual} de ${l.paginas} · ${pct}%</div>` : ''}</div>
+      <button class="btn btn-primary btn-sm rounded-full shrink-0" data-a="sessao"><i class="bi bi-play-fill"></i><span class="hidden sm:inline"> Ler agora</span></button></div>`;
+  }).join('') : `<button class="rounded-2xl border border-dashed border-base-300 py-10 px-4 text-center hover:border-primary w-full" id="ini-vazio"><i class="bi bi-plus-lg text-2xl"></i><div class="mini mt-1">Comece sua primeira leitura</div><div class="font-semibold">Adicionar livro</div></button>`;
+  const vz = $('#ini-vazio'); if (vz) vz.onclick = () => abrirModal(null);
+  $('#ini-revisao').innerHTML = rev.length ? `<button class="w-full flex items-center gap-3 rounded-2xl bg-base-200 px-4 py-3 text-left hover:bg-base-300" data-ir="revisao"><i class="bi bi-arrow-repeat text-xl text-accent"></i><span><b>${rev.length}</b> insight${rev.length > 1 ? 's' : ''} para rever hoje</span><i class="bi bi-chevron-right ml-auto"></i></button>` : '';
+  const m = r.mes;
+  $('#mes-titulo').textContent = `${MESES[m.mes - 1]} ${m.ano}`;
+  $('#mes-resumo').textContent = `${m.dias_com_leitura} dia${m.dias_com_leitura === 1 ? '' : 's'} com leitura · ${m.metas_batidas} meta${m.metas_batidas === 1 ? '' : 's'} batida${m.metas_batidas === 1 ? '' : 's'}`;
+  $('#cal').innerHTML = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<div class="cab">${x}</div>`).join('') +
+    '<div></div>'.repeat(m.primeiro_dia_semana) + m.dias.map(bolaDia).join('');
+  $('#mes-ant').dataset.mes = deslocarMes(m.ano, m.mes, -1); $('#mes-prox').dataset.mes = deslocarMes(m.ano, m.mes, 1);
+}
+function deslocarMes(a, m, n) { const d = new Date(a, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+function irMes(b) {
+  const hoje = new Date(), atual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+  mesSel = b.dataset.mes === atual ? null : b.dataset.mes; tentar(carregarInicio);
+}
+$('#mes-ant').onclick = e => irMes(e.currentTarget); $('#mes-prox').onclick = e => irMes(e.currentTarget);
+$('#ini-continue').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const id = +b.closest('[data-id]').dataset.id;
+  if (b.dataset.a === 'ler') irRegistrar(id); else if (b.dataset.a === 'sessao') abrirSessao(id); else abrirDetalhe(id);
+});
+
+/* ------------------------------------------------ estante */
+async function carregarLivros() {
+  livros = await api('GET', '/api/livros');
+  renderEstante();
+}
+function irRegistrar(id) { mostrar('registrar'); setTimeout(() => { $('#reg-livro').value = id; atualizarDica(); }, 250); }
+let e3d = null, e3dFicha = 0;
+function renderEstante() {
+  if (e3d) { e3d.destruir(); e3d = null; }
+  e3dFicha++;
+  const cont = s => livros.filter(l => l.status === s).length;
+  $('#filtros').innerHTML = [['lendo', 'Lendo'], ['quero_ler', 'Quero ler'], ['lido', 'Lido'], ['abandonado', 'Abandonado'], ['todos', 'Todos']]
+    .map(([k, t]) => `<button class="filtro ${filtro === k ? 'ativo' : ''}" data-f="${k}">${t} <span class="mini">${k === 'todos' ? livros.length : cont(k)}</span></button>`).join('');
+  $$('#visoes [data-v]').forEach(b => b.classList.toggle('btn-primary', b.dataset.v === visao));
+  const q = buscaEst.trim().toLowerCase();
+  const lista = livros.filter(l => (filtro === 'todos' || l.status === filtro) && (!q || (l.titulo + ' ' + l.autor).toLowerCase().includes(q)));
+  $('#est-contagem').textContent = `${lista.length} livro${lista.length === 1 ? '' : 's'}`;
+  const box = $('#lista-livros');
+  if (!lista.length) {
+    box.innerHTML = `<div class="rounded-2xl border border-dashed border-base-300 text-center py-12 px-4"><i class="bi bi-bookshelf text-4xl opacity-40"></i><p class="mt-2 mb-0 mini">${livros.length ? 'Nenhum livro neste filtro.' : 'Sua estante está vazia. Clique em "Adicionar livro" para começar.'}</p></div>`;
+    return;
+  }
+  if (visao === 'estante3d') {
+    box.innerHTML = `<div id="e3d"><div class="flex items-center gap-3 mb-3 min-h-10"><div class="min-w-0 flex-1"><div id="e3d-tit" class="font-semibold truncate"></div><div id="e3d-sub" class="mini truncate"></div></div>
+      <button id="e3d-abrir" class="btn btn-primary btn-sm rounded-full hidden">Abrir</button><button id="e3d-fechar" class="btn btn-ghost btn-sm btn-circle hidden" aria-label="Guardar livro"><i class="bi bi-x-lg"></i></button></div>
+      <div id="e3d-cena" class="rounded-3xl overflow-hidden border border-base-300 bg-base-200/40"></div><ul id="e3d-sr" class="sr-only"></ul></div>`;
+    const ficha = e3dFicha;
+    if (!$('#e3d-cena').clientWidth) return;                       // aba oculta: monta quando ela for aberta
+    import('/static/estante3d.js').then(m => {
+      if (ficha !== e3dFicha || !$('#e3d-cena')) return;
+      e3d = m.montar($('#e3d'), lista, {
+        hue: l => matiz(l.titulo), legenda: l => `${ROT[l.status]}${l.paginas ? ` · ${pctLivro(l)}% · p. ${l.pagina_atual}/${l.paginas}` : ''}${l.autor ? ` · ${l.autor}` : ''}`,
+        onAbrir: id => abrirDetalhe(id), onRelayout: () => renderEstante(),
+        onFalha: () => { aviso('Seu navegador não conseguiu abrir o 3D. Voltei para a prateleira.'); visao = 'prateleira'; renderEstante(); }
+      });
+    }).catch(() => { aviso('Não consegui carregar a Estante 3D. Voltei para a prateleira.'); visao = 'prateleira'; renderEstante(); });
+  } else if (visao === 'prateleira') {
+    box.innerHTML = `<div class="prateleira">${lista.map(l => {
+      const h = matiz(l.titulo), pct = pctLivro(l);
+      return `<div class="p-cel"><button class="b3d" data-id="${l.id}" data-a="abrir" title="${esc(l.titulo)}" aria-label="Abrir ${esc(l.titulo)}">
+        <div class="in"><div class="f">${capaHtml(l)}<div class="brilho"></div>${pct ? `<div class="barra-leitura" style="width:${pct}%"></div>` : ''}</div>
+        <div class="e" style="background:linear-gradient(180deg,hsl(${h} 36% 34%),hsl(${(h + 40) % 360} 40% 20%))"><span>${esc(l.titulo)}</span></div><div class="d"></div></div>
+        <div class="sombra"></div></button></div>`;
+    }).join('')}</div>`;
+  } else if (visao === 'grade') {
+    box.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-8">${lista.map(l => {
+      const pct = pctLivro(l);
+      const prog = l.paginas ? `${pct}% · p. ${l.pagina_atual}/${l.paginas}` : (l.pagina_atual ? `p. ${l.pagina_atual}` : ROT[l.status]);
+      return `<div class="livro flex flex-col gap-2" data-id="${l.id}">
+        <button class="text-left" data-a="abrir" aria-label="Abrir ${esc(l.titulo)}">${capaHtml(l)}</button>
+        <div class="min-w-0"><h3 class="font-semibold leading-snug line-clamp-2" title="${esc(l.titulo)}">${esc(l.titulo)}</h3><div class="mini truncate">${esc(l.autor) || '&nbsp;'}</div></div>
+        ${l.paginas ? `<progress class="progress progress-primary h-1.5 w-full" value="${pct}" max="100"></progress>` : ''}
+        <div class="mini">${prog}${l.minutos_total ? ` · ${fmtMin(l.minutos_total)}` : ''}${l.n_insights ? ` · ${l.n_insights} <i class="bi bi-lightbulb"></i>` : ''}</div>
+        <div class="flex gap-1 items-center">
+          <select class="select select-bordered select-xs rounded-full min-w-0 flex-1" aria-label="Status de ${esc(l.titulo)}" data-st="${l.id}">${Object.entries(ROT).map(([k, t]) => `<option value="${k}" ${k === l.status ? 'selected' : ''}>${t}</option>`).join('')}</select>
+          <button class="btn btn-ghost btn-xs btn-circle" data-a="ler" title="Registrar leitura" aria-label="Registrar leitura"><i class="bi bi-pencil-square"></i></button>
+          <button class="btn btn-ghost btn-xs btn-circle ${l.favorito ? 'text-accent' : ''}" data-a="fav" title="Favorito" aria-label="Favorito"><i class="bi bi-star${l.favorito ? '-fill' : ''}"></i></button>
+        </div></div>`;
+    }).join('')}</div>`;
+  } else {
+    box.innerHTML = `<div class="card bg-base-100 border border-base-300 divide-y divide-base-300">${lista.map(l => {
+      const pct = pctLivro(l);
+      return `<div class="flex items-center gap-3 sm:gap-4 p-3" data-id="${l.id}">
+        <button class="w-11 shrink-0" data-a="abrir" aria-label="Abrir ${esc(l.titulo)}">${capaHtml(l)}</button>
+        <div class="min-w-0 flex-1"><div class="font-semibold truncate">${esc(l.titulo)}</div><div class="mini truncate">${esc(l.autor)}</div></div>
+        <div class="hidden sm:block w-40">${l.paginas ? `<progress class="progress progress-primary h-1.5 w-full" value="${pct}" max="100"></progress><div class="mini mt-1">${pct}% · p. ${l.pagina_atual}/${l.paginas}</div>` : '<span class="mini">sem páginas</span>'}</div>
+        <select class="select select-bordered select-xs rounded-full w-28" aria-label="Status de ${esc(l.titulo)}" data-st="${l.id}">${Object.entries(ROT).map(([k, t]) => `<option value="${k}" ${k === l.status ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <button class="btn btn-ghost btn-xs btn-circle" data-a="ler" title="Registrar leitura" aria-label="Registrar leitura"><i class="bi bi-pencil-square"></i></button>
+        <button class="btn btn-ghost btn-xs btn-circle ${l.favorito ? 'text-accent' : ''}" data-a="fav" title="Favorito" aria-label="Favorito"><i class="bi bi-star${l.favorito ? '-fill' : ''}"></i></button></div>`;
+    }).join('')}</div>`;
+  }
+}
+$('#filtros').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filtro = b.dataset.f; renderEstante(); } });
+$('#visoes').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  visao = b.dataset.v; try { localStorage.setItem('leitura_visao', visao); } catch { } renderEstante();
+});
+$('#est-busca').addEventListener('input', e => { buscaEst = e.target.value; renderEstante(); });
+
+/* acoes sobre um livro (estante, detalhe e perfil usam a mesma) */
+async function acaoLivro(a, id, btn) {
+  const l = livros.find(x => x.id === id);
+  if (a === 'abrir') return abrirDetalhe(id);
+  if (a === 'ler') { if ($('#modal-det').open) $('#modal-det').close(); return irRegistrar(id); }
+  if (a === 'sessao') { if ($('#modal-det').open) $('#modal-det').close(); return abrirSessao(id); }
+  if (a === 'edit') { $('#modal-det').close(); return abrirModal(l); }
+  if (a === 'fav') { await api('PUT', '/api/livros/' + id, { favorito: !l.favorito }); await recarregarLivros(); return; }
+  if (a === 'del') return confirmar(btn, () => tentar(async () => {
+    await api('DELETE', '/api/livros/' + id); $('#modal-det').close(); aviso('Livro excluído (as leituras dele também).'); await recarregarLivros();
+  }));
+}
+async function recarregarLivros() {
+  livros = await api('GET', '/api/livros'); renderEstante();
+  if ($('#modal-det').open) { livros.some(l => l.id === detId) ? renderDetalhe() : $('#modal-det').close(); }
+  if ($('#aba-perfil').classList.contains('ativa')) carregarPerfil();
+}
+$('#aba-estante').addEventListener('change', e => {
+  const s = e.target.closest('[data-st]');
+  if (s) tentar(async () => { await api('PUT', '/api/livros/' + s.dataset.st, { status: s.value }); await recarregarLivros(); });
+});
+$('#aba-estante').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  tentar(() => acaoLivro(b.dataset.a, +b.closest('[data-id]').dataset.id, b));
+});
+
+/* detalhe */
+function abrirDetalhe(id) { detId = id; renderDetalhe(); $('#modal-det').showModal(); }
+function renderDetalhe() {
+  const l = livros.find(x => x.id === detId); if (!l) return;
+  const pct = pctLivro(l);
+  $('#det-corpo').dataset.id = l.id;
+  $('#det-corpo').innerHTML = `<div class="flex gap-5">
+      <div class="w-28 sm:w-36 shrink-0">${capaHtml(l)}</div>
+      <div class="min-w-0 flex-1"><h2 class="titulo text-2xl leading-tight">${esc(l.titulo)}</h2><div class="mini mt-1">${esc(l.autor) || 'Autor não informado'}</div>
+        ${l.paginas ? `<progress class="progress progress-primary h-2 w-full mt-4" value="${pct}" max="100"></progress><div class="mini mt-1">p. ${l.pagina_atual} de ${l.paginas} · ${pct}%</div>` : `<div class="mini mt-4">${l.pagina_atual ? 'p. ' + l.pagina_atual : 'Sem número de páginas'}</div>`}
+        <div class="mini mt-2">${l.minutos_total ? fmtMin(l.minutos_total) + ' lidos' : 'Nenhuma leitura registrada'}${l.n_insights ? ` · ${l.n_insights} insight(s)` : ''}</div>
+        <select class="select select-bordered select-sm rounded-full mt-3" data-st aria-label="Status">${Object.entries(ROT).map(([k, t]) => `<option value="${k}" ${k === l.status ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+    <div class="flex flex-wrap gap-2 mt-5">
+      <button class="btn btn-primary btn-sm rounded-full" data-a="sessao"><i class="bi bi-play-fill"></i> Iniciar sessão</button>
+      <button class="btn btn-outline btn-sm rounded-full" data-a="ler"><i class="bi bi-pencil-square"></i> Registrar</button>
+      <button class="btn btn-sm rounded-full ${l.favorito ? 'btn-accent' : 'btn-outline'}" data-a="fav"><i class="bi bi-star${l.favorito ? '-fill' : ''}"></i> Favorito</button>
+      <button class="btn btn-outline btn-sm rounded-full" data-a="edit"><i class="bi bi-pencil"></i> Editar</button>
+      <button class="btn btn-ghost btn-sm rounded-full text-error ml-auto" data-a="del"><i class="bi bi-trash"></i> Excluir</button></div>`;
+}
+$('#det-corpo').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) tentar(() => acaoLivro(b.dataset.a, detId, b)); });
+$('#det-corpo').addEventListener('change', e => {
+  if (e.target.matches('[data-st]')) tentar(async () => { await api('PUT', '/api/livros/' + detId, { status: e.target.value }); await recarregarLivros(); });
+});
+
+/* ------------------------------------------------ modal de livro */
+function abrirModal(l) {
+  editandoId = l ? l.id : null; capaSel = l ? l.capa_url : '';
+  $('#modal-titulo').textContent = l ? 'Editar livro' : 'Adicionar livro';
+  $('#bloco-busca').style.display = l ? 'none' : '';
+  $('#f-status').style.display = l ? 'none' : '';
+  $('#busca-q').value = ''; $('#busca-res').innerHTML = '';
+  $('#f-titulo').value = l ? l.titulo : ''; $('#f-autor').value = l ? l.autor : '';
+  $('#f-paginas').value = l && l.paginas ? l.paginas : ''; $('#f-atual').value = l ? l.pagina_atual : '';
+  $('#f-status').value = !l && filtro !== 'todos' ? filtro : 'quero_ler';
+  $('#modal').showModal(); (l ? $('#f-titulo') : $('#busca-q')).focus();
+}
+const fecharModal = () => $('#modal').close();
+$('#btn-novo').onclick = () => abrirModal(null);
+$('#modal-fechar').onclick = fecharModal;
+let achados = [];
+async function buscarLivro() {
+  const q = $('#busca-q').value.trim(); if (q.length < 2) return;
+  $('#busca-res').innerHTML = '<div class="mini p-2 flex items-center gap-2"><span class="loading loading-spinner loading-sm text-primary"></span> Buscando o livro (pode levar alguns segundos)...</div>';
+  $('#busca-ir').disabled = true;
+  let r;
+  try { r = await api('GET', '/api/busca-livro?q=' + encodeURIComponent(q)); }
+  catch (e) { $('#busca-res').innerHTML = ''; throw e; }
+  finally { $('#busca-ir').disabled = false; }
+  achados = r.resultados;
+  $('#busca-res').innerHTML = r.aviso ? `<div class="mini p-2 text-error">${esc(r.aviso)}</div>` : !achados.length ? '<div class="mini p-2">Nada encontrado. Preencha à mão abaixo.</div>' :
+    achados.map((a, i) => `<div class="achado" data-i="${i}">${capaHtml({ titulo: a.titulo, capa_url: a.capa_url })}
+      <div class="min-w-0"><div class="truncate font-semibold">${esc(a.titulo)}</div><div class="mini truncate">${esc(a.autor)}${a.paginas ? ' · ' + a.paginas + ' pág.' : ''}</div></div></div>`).join('');
+}
+$('#busca-ir').onclick = () => tentar(buscarLivro);
+$('#busca-q').addEventListener('keydown', e => { if (e.key === 'Enter') tentar(buscarLivro); });
+$('#busca-res').addEventListener('click', e => {
+  const a = e.target.closest('[data-i]'); if (!a) return; const x = achados[+a.dataset.i];
+  $('#f-titulo').value = x.titulo; $('#f-autor').value = x.autor; $('#f-paginas').value = x.paginas || ''; capaSel = x.capa_url || '';
+  $('#busca-res').innerHTML = `<div class="mini p-2 text-success">Selecionado: ${esc(x.titulo)}. Confira e clique em Salvar.</div>`;
+});
+$('#f-salvar').onclick = () => tentar(async () => {
+  const corpo = { titulo: $('#f-titulo').value, autor: $('#f-autor').value, paginas: $('#f-paginas').value, pagina_atual: $('#f-atual').value };
+  if (editandoId) await api('PUT', '/api/livros/' + editandoId, corpo);
+  else await api('POST', '/api/livros', { ...corpo, capa_url: capaSel, status: $('#f-status').value });
+  fecharModal(); aviso('Livro salvo.');
+  livros = await api('GET', '/api/livros'); renderEstante();
+  const ativa = (document.querySelector('.aba.ativa') || {}).id;
+  if (ativa === 'aba-inicio') carregarInicio(); else if (ativa === 'aba-perfil') carregarPerfil();
+});
+
+/* ------------------------------------------------ registrar + cronometro */
+const CK = 'leitura_cron';
+const lerCron = () => { try { return JSON.parse(localStorage.getItem(CK)) || { acum: 0, inicio: null }; } catch { return { acum: 0, inicio: null }; } };
+const gravarCron = c => { try { localStorage.setItem(CK, JSON.stringify(c)); } catch { } };
+const segCron = c => c.acum + (c.inicio ? (Date.now() - c.inicio) / 1000 : 0);
+function desenharCron() {
+  const c = lerCron(), s = Math.floor(segCron(c)), h = Math.floor(s / 3600);
+  $('#cron').textContent = (h ? h + ':' : '') + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  $('#cron-play').innerHTML = c.inicio ? '<i class="bi bi-pause-fill"></i> Pausar' : '<i class="bi bi-play-fill"></i> ' + (s ? 'Continuar' : 'Iniciar');
+  $('#cron-usar').disabled = s < 30 || !!c.inicio;
+}
+$('#cron-play').onclick = () => {
+  const c = lerCron();
+  if (c.inicio) { c.acum = segCron(c); c.inicio = null; } else c.inicio = Date.now();
+  gravarCron(c); desenharCron();
+};
+$('#cron-usar').onclick = () => {
+  $('#reg-min').value = Math.max(1, Math.round(segCron(lerCron()) / 60));
+  gravarCron({ acum: 0, inicio: null }); desenharCron();
+};
+setInterval(desenharCron, 500);
+function atualizarDica() {
+  const l = livros.find(x => x.id === +$('#reg-livro').value);
+  $('#reg-dica').textContent = l ? `Você está na página ${l.pagina_atual}${l.paginas ? ' de ' + l.paginas : ''}.` : '';
+  $('#reg-pag').placeholder = l ? l.pagina_atual : '';
+}
+async function prepararRegistro() {
+  livros = await api('GET', '/api/livros');
+  const atual = $('#reg-livro').value;
+  const ativos = livros.filter(l => l.status !== 'abandonado');
+  $('#reg-livro').innerHTML = ativos.length ? ativos.map(l => `<option value="${l.id}">${esc(l.titulo)} (${ROT[l.status]})</option>`).join('') : '<option value="">Adicione um livro na Estante primeiro</option>';
+  if (atual && ativos.some(l => l.id === +atual)) $('#reg-livro').value = atual;
+  if (!$('#reg-data').value) $('#reg-data').value = new Date().toLocaleDateString('sv-SE');
+  atualizarDica(); desenharCron();
+  const s = await api('GET', '/api/sessoes');
+  $('#ultimas').innerHTML = s.slice(0, 8).map(x => `<div class="mini border-b border-base-300 py-2 last:border-0"><b class="text-base-content">${fmtData(x.data)}</b> · ${esc(x.livro_titulo)}<br>${x.minutos ? fmtMin(x.minutos) + ' · ' : ''}${x.paginas_lidas} pág.</div>`).join('') || '<div class="mini">Ainda não há leituras registradas.</div>';
+}
+$('#reg-livro').onchange = atualizarDica;
+$('#reg-salvar').onclick = () => tentar(async () => {
+  await api('POST', '/api/sessoes', { livro_id: $('#reg-livro').value, data: $('#reg-data').value, minutos: $('#reg-min').value || 0, pagina_final: $('#reg-pag').value || null, insight: $('#reg-insight').value });
+  $('#reg-min').value = ''; $('#reg-pag').value = ''; $('#reg-insight').value = '';
+  const id = +$('#reg-livro').value;
+  await prepararRegistro();
+  const l = livros.find(x => x.id === id);
+  aviso(l && l.status === 'lido' ? 'Leitura registrada. Livro concluído!' : 'Leitura registrada.');
+  atualizarBadge();
+});
+
+/* ------------------------------------------------ sessao de leitura (iniciar, pausar, finalizar) */
+const SK = 'leitura_sessao';
+const lerSes = () => { try { return JSON.parse(localStorage.getItem(SK)); } catch { return null; } };
+const gravarSes = s => { try { s ? localStorage.setItem(SK, JSON.stringify(s)) : localStorage.removeItem(SK); } catch { } };
+const segSes = s => s.acum + (s.inicio ? (Date.now() - s.inicio) / 1000 : 0);
+const fmtRelogio = t => { t = Math.floor(t); const h = Math.floor(t / 3600); return (h ? h + ':' : '') + String(Math.floor(t % 3600 / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+function pintarBotaoSessao() {
+  const s = lerSes();
+  const txt = !s ? null : fmtRelogio(segSes(s)), pausada = s && !s.inicio;
+  $('#btn-sessao-t').textContent = s ? (pausada ? 'Pausada ' : 'Lendo ') + txt : 'Iniciar sessão';
+  $('#btn-sessao2-t').textContent = s ? txt : 'Sessão';
+  $$('#btn-sessao i, #btn-sessao2 i').forEach(i => i.className = 'bi ' + (s && !pausada ? 'bi-book-half' : 'bi-play-fill') + (i.parentElement.id === 'btn-sessao' ? ' text-lg' : ''));
+  const t = $('#ses-tempo'); if (t && s) t.textContent = fmtRelogio(segSes(s));
+}
+setInterval(pintarBotaoSessao, 500);
+function abrirSessao(livroId) {
+  if ($('#modal-det').open) $('#modal-det').close();
+  if (!lerSes()) {
+    const ativos = livros.filter(l => l.status !== 'abandonado');
+    if (!ativos.length) { aviso('Adicione um livro na Estante primeiro.', true); return mostrar('estante'); }
+    gravarSes(null);
+    $('#ses-corpo').innerHTML = `<h2 class="titulo text-2xl mb-3">Iniciar sessão</h2>
+      <label class="block"><span class="mini mb-1 block">Livro</span><select class="select select-bordered w-full" id="ses-livro">${ativos.map(l => `<option value="${l.id}">${esc(l.titulo)}</option>`).join('')}</select></label>
+      <p class="mini mt-3">O tempo continua contando mesmo se você fechar esta janela ou trocar de aba.</p>
+      <div class="modal-action"><button class="btn btn-ghost rounded-full" data-s="fechar">Cancelar</button><button class="btn btn-primary rounded-full" data-s="comecar"><i class="bi bi-play-fill"></i> Começar a ler</button></div>`;
+    const alvo = livroId || (livros.find(l => l.status === 'lendo') || ativos[0]).id; $('#ses-livro').value = alvo;
+  } else renderSessao();
+  if (!$('#modal-sessao').open) $('#modal-sessao').showModal();
+}
+function renderSessao() {
+  const s = lerSes(); if (!s) return $('#modal-sessao').close();
+  const l = livros.find(x => x.id === s.livro);
+  if (!l) { gravarSes(null); aviso('O livro dessa sessão não existe mais.', true); return $('#modal-sessao').close(); }
+  if (!s.fim) {
+    $('#ses-corpo').innerHTML = `<div class="flex gap-4 items-center"><div class="w-14 shrink-0">${capaHtml(l)}</div><div class="min-w-0"><div class="mini">Lendo agora</div><h2 class="titulo text-xl leading-tight truncate">${esc(l.titulo)}</h2><div class="mini truncate">${esc(l.autor)}</div></div></div>
+      <div class="cron text-center my-6" id="ses-tempo">${fmtRelogio(segSes(s))}</div>
+      <div class="flex gap-2 justify-center flex-wrap"><button class="btn btn-outline rounded-full" data-s="pausar"><i class="bi bi-${s.inicio ? 'pause' : 'play'}-fill"></i> ${s.inicio ? 'Pausar' : 'Continuar'}</button><button class="btn btn-primary rounded-full" data-s="finalizar"><i class="bi bi-check2"></i> Finalizar</button></div>
+      <div class="flex justify-between mt-5"><button class="btn btn-ghost btn-sm rounded-full" data-s="fechar">Minimizar</button><button class="btn btn-ghost btn-sm rounded-full text-error" data-s="descartar">Descartar</button></div>`;
+  } else {
+    const min = Math.max(1, Math.round(s.fim / 60));
+    $('#ses-corpo').innerHTML = `<h2 class="titulo text-2xl">Sessão concluída</h2><p class="mini mb-3">${esc(l.titulo)} · ${fmtRelogio(s.fim)} de leitura</p>
+      <div class="grid grid-cols-2 gap-3"><label><span class="mini mb-1 block">Minutos</span><input type="number" min="0" class="input input-bordered w-full" id="ses-min" value="${min}"></label>
+        <label><span class="mini mb-1 block">Parei na página</span><input type="number" min="0" class="input input-bordered w-full" id="ses-pag" placeholder="${l.pagina_atual}"></label></div>
+      <label class="block mt-3"><span class="mini mb-1 block">Insight (opcional) · Win+H dita por voz</span><textarea class="textarea textarea-bordered w-full" rows="3" id="ses-insight" placeholder="O que ficou na sua cabeça?"></textarea></label>
+      <div class="modal-action"><button class="btn btn-ghost rounded-full" data-s="voltar">Voltar</button><button class="btn btn-primary rounded-full" data-s="salvar"><i class="bi bi-check2"></i> Salvar sessão</button></div>`;
+    $('#ses-pag').focus();
+  }
+  pintarBotaoSessao();
+}
+$('#ses-corpo').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  const a = b.dataset.s, s = lerSes();
+  if (a === 'fechar') return $('#modal-sessao').close();
+  if (a === 'comecar') { gravarSes({ livro: +$('#ses-livro').value, acum: 0, inicio: Date.now() }); return renderSessao(); }
+  if (!s) return;
+  if (a === 'pausar') { if (s.inicio) { s.acum = segSes(s); s.inicio = null; } else s.inicio = Date.now(); gravarSes(s); return renderSessao(); }
+  if (a === 'finalizar') { s.fim = segSes(s); s.acum = s.fim; s.inicio = null; gravarSes(s); return renderSessao(); }
+  if (a === 'voltar') { delete s.fim; gravarSes(s); return renderSessao(); }
+  if (a === 'descartar') return confirmar(b, () => { gravarSes(null); $('#modal-sessao').close(); pintarBotaoSessao(); aviso('Sessão descartada.'); });
+  if (a === 'salvar') tentar(async () => {
+    const pag = $('#ses-pag').value;
+    await api('POST', '/api/sessoes', { livro_id: s.livro, data: new Date().toLocaleDateString('sv-SE'), minutos: $('#ses-min').value || 0, pagina_final: pag === '' ? null : pag, insight: $('#ses-insight').value });
+    const l = (await api('GET', '/api/livros')).find(x => x.id === s.livro);
+    gravarSes(null); $('#modal-sessao').close(); pintarBotaoSessao();
+    aviso(l && l.status === 'lido' ? 'Sessão salva. Livro concluído!' : 'Sessão salva. Bom trabalho!');
+    livros = await api('GET', '/api/livros'); renderEstante(); atualizarBadge();
+    const ativa = (document.querySelector('.aba.ativa') || {}).id;
+    if (ativa && CARREGAR[ativa.replace('aba-', '')]) tentar(CARREGAR[ativa.replace('aba-', '')]);
+  });
+});
+const iniciarOuRetomar = () => abrirSessao();
+$('#btn-sessao').onclick = iniciarOuRetomar; $('#btn-sessao2').onclick = iniciarOuRetomar;
+</script>
+<script>
+/* ------------------------------------------------ insights */
+let insVisao = localStorage.getItem('leitura_ins_visao') || 'livro', insAbertos = new Set(), insTocou = false;
+async function carregarInsights() {
+  livros = await api('GET', '/api/livros');
+  const atual = $('#ins-livro').value;
+  $('#ins-livro').innerHTML = '<option value="">Sem livro</option>' + livros.map(l => `<option value="${l.id}">${esc(l.titulo)}</option>`).join('');
+  $('#ins-livro').value = atual;
+  const q = encodeURIComponent($('#ins-busca').value.trim());
+  const lista = await api('GET', `/api/insights?q=${q}${soFav ? '&fav=1' : ''}`);
+  const cartao = i => `<div class="card bg-base-100 border border-base-300" data-id="${i.id}"><div class="card-body gap-2"><div class="insight">
+      <div class="texto whitespace-pre-wrap titulo text-lg leading-relaxed">${esc(i.texto)}</div>
+      <div class="mini mt-2">${!porLivro && i.livro_titulo ? esc(i.livro_titulo) + ' · ' : ''}${fmtData(i.criado_em)} · próxima revisão ${fmtData(i.proxima)}</div></div>
+      <div class="flex gap-1">
+        <button class="btn btn-sm rounded-full ${i.favorito ? 'btn-accent' : 'btn-ghost'}" data-a="fav" title="Favorito" aria-label="Favorito"><i class="bi bi-star${i.favorito ? '-fill' : ''}"></i></button>
+        <button class="btn btn-sm btn-ghost rounded-full" data-a="edit">Editar</button>
+        <button class="btn btn-sm btn-ghost rounded-full text-error" data-a="del" aria-label="Excluir"><i class="bi bi-trash"></i></button>
+      </div></div></div>`;
+  const porLivro = insVisao === 'livro';
+  $('#ins-v-livro').classList.toggle('btn-primary', porLivro); $('#ins-v-data').classList.toggle('btn-primary', !porLivro);
+  let html;
+  if (!lista.length) html = `<div class="rounded-2xl border border-dashed border-base-300 text-center py-12 px-4 mini">${soFav || q ? 'Nenhum insight encontrado.' : 'Nenhum insight ainda. Guarde ideias aqui ou ao registrar uma leitura.'}</div>`;
+  else if (!porLivro) html = lista.map(cartao).join('');
+  else {
+    const grupos = new Map();   // a lista já vem do mais recente ao mais antigo
+    lista.forEach(i => { const k = i.livro_titulo || ''; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(i); });
+    const buscando = !!q || soFav;
+    html = [...grupos].map(([tit, itens], n) => {
+      const aberto = buscando || insAbertos.has(tit) || (insAbertos.size === 0 && !insTocou && n === 0);
+      const capa = `<span class="w-9 h-9 rounded-xl bg-base-200 grid place-items-center"><i class="bi ${tit ? 'bi-book' : 'bi-journal-text'} opacity-70"></i></span>`;
+      return `<details class="grupo-ins rounded-2xl border border-base-300 bg-base-100" data-g="${esc(tit)}" ${aberto ? 'open' : ''}>
+        <summary class="flex items-center gap-3 px-4 py-3 cursor-pointer select-none">${capa}
+          <span class="font-semibold flex-1 min-w-0 truncate">${tit ? esc(tit) : 'Sem livro'}</span>
+          <span class="badge badge-ghost">${itens.length}</span><i class="bi bi-chevron-down chev opacity-60"></i></summary>
+        <div class="grid gap-3 px-3 pb-3">${itens.map(cartao).join('')}</div></details>`;
+    }).join('');
+  }
+  $('#lista-insights').innerHTML = html;
+  window._ins = Object.fromEntries(lista.map(i => [i.id, i]));
+}
+$('#ins-salvar').onclick = () => tentar(async () => {
+  await api('POST', '/api/insights', { livro_id: $('#ins-livro').value || null, texto: $('#ins-texto').value });
+  $('#ins-texto').value = ''; aviso('Insight guardado. Ele entra na revisão amanhã.'); await carregarInsights(); atualizarBadge();
+});
+$('#ins-v-livro').onclick = () => { insVisao = 'livro'; localStorage.setItem('leitura_ins_visao', insVisao); tentar(carregarInsights); };
+$('#ins-v-data').onclick = () => { insVisao = 'data'; localStorage.setItem('leitura_ins_visao', insVisao); tentar(carregarInsights); };
+$('#lista-insights').addEventListener('toggle', e => { const d = e.target; if (!d.dataset || d.dataset.g === undefined) return; insTocou = true; d.open ? insAbertos.add(d.dataset.g) : insAbertos.delete(d.dataset.g); }, true);
+let _deb; $('#ins-busca').addEventListener('input', () => { clearTimeout(_deb); _deb = setTimeout(() => tentar(carregarInsights), 250); });
+$('#ins-fav').onclick = () => { soFav = !soFav; $('#ins-fav').classList.toggle('ativo', soFav); tentar(carregarInsights); };
+$('#lista-insights').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const card = b.closest('[data-id]'), id = +card.dataset.id, i = window._ins[id];
+  if (b.dataset.a === 'fav') tentar(async () => { await api('PUT', '/api/insights/' + id, { favorito: !i.favorito }); carregarInsights(); });
+  if (b.dataset.a === 'del') confirmar(b, () => tentar(async () => { await api('DELETE', '/api/insights/' + id); carregarInsights(); atualizarBadge(); }));
+  if (b.dataset.a === 'edit') {
+    const t = $('.texto', card);
+    t.outerHTML = `<textarea class="textarea textarea-bordered w-full texto-ed" rows="3" aria-label="Editar insight">${esc(i.texto)}</textarea>`;
+    b.dataset.a = 'salvar'; b.textContent = 'Salvar';
+  } else if (b.dataset.a === 'salvar') {
+    tentar(async () => { await api('PUT', '/api/insights/' + id, { texto: $('.texto-ed', card).value }); carregarInsights(); });
+  }
+});
+
+/* ------------------------------------------------ revisao */
+async function atualizarBadge() {
+  try {
+    const n = (await api('GET', '/api/revisao')).length;
+    $$('.badge-rev').forEach(b => { b.textContent = n; b.classList.toggle('hidden', !n); });
+  } catch { }
+}
+async function carregarRevisao() {
+  const lista = await api('GET', '/api/revisao'); atualizarBadge();
+  const box = $('#revisao');
+  if (!lista.length) {
+    box.innerHTML = '<div class="text-center py-8"><i class="bi bi-check2-circle text-5xl text-success"></i><p class="titulo text-xl mt-3 mb-1">Nada para revisar hoje</p><p class="mini mb-0">Insights novos entram na revisão a partir do dia seguinte.</p></div>';
+    return;
+  }
+  const i = lista[0];
+  box.innerHTML = `<div class="mini mb-3">${lista.length} para rever hoje</div>
+    <div class="revisao-card insight whitespace-pre-wrap">${esc(i.texto)}</div>
+    <div class="mini mt-3">${i.livro_titulo ? esc(i.livro_titulo) + (i.livro_autor ? ' - ' + esc(i.livro_autor) : '') : 'Sem livro'}</div>
+    <div class="flex gap-2 mt-5 flex-wrap"><button class="btn btn-primary rounded-full" data-r="1"><i class="bi bi-check2"></i> Lembrei</button>
+    <button class="btn btn-outline rounded-full" data-r="0">Rever amanhã</button></div>`;
+  box.dataset.id = i.id;
+}
+$('#revisao').addEventListener('click', e => {
+  const b = e.target.closest('[data-r]'); if (!b) return;
+  tentar(async () => { await api('POST', '/api/revisao/' + $('#revisao').dataset.id, { lembrou: b.dataset.r === '1' }); await carregarRevisao(); });
+});
+
+/* ------------------------------------------------ relatorio */
+$('#periodos').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  periodo = b.dataset.p; $$('#periodos .filtro').forEach(x => x.classList.toggle('ativo', x === b)); tentar(carregarRel);
+});
+function comparativo(r) {
+  const ant = r.anterior, rot = { semana: '7 dias anteriores', mes: '30 dias anteriores', ano: '12 meses anteriores' }[periodo];
+  const linhas = [['Tempo lido', r.minutos, ant.minutos, fmtMin], ['Páginas', r.paginas, ant.paginas, String], ['Dias com leitura', r.dias_com_leitura, ant.dias_com_leitura, String],
+    ['Livros concluídos', r.livros_concluidos, ant.livros_concluidos, String]];
+  const delta = (a, b) => {
+    if (!a && !b) return '<span class="badge badge-ghost">sem dados</span>';
+    if (!b) return '<span class="badge badge-success badge-soft"><i class="bi bi-stars"></i> novo</span>';
+    const p = Math.round((a - b) / b * 100);
+    if (p === 0) return '<span class="badge badge-ghost"><i class="bi bi-dash"></i> igual</span>';
+    return p > 0 ? `<span class="badge badge-success badge-soft"><i class="bi bi-arrow-up-right"></i> ${p}%</span>` : `<span class="badge badge-error badge-soft"><i class="bi bi-arrow-down-right"></i> ${Math.abs(p)}%</span>`;
+  };
+  $('#comparativo').innerHTML = `<div class="flex items-baseline gap-2 flex-wrap"><h2 class="titulo text-xl">Comparativo</h2><span class="mini">período atual contra os ${rot}</span></div>
+    <div class="grid gap-4">${linhas.map(([t, a, b, f]) => {
+      const mx = Math.max(a, b, 1);
+      return `<div><div class="flex items-center gap-2 mb-1.5"><span class="font-medium">${t}</span><span class="ml-auto">${delta(a, b)}</span></div>
+        <div class="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-x-2 gap-y-1 text-xs">
+          <span class="mini">Atual</span><div class="comp-barra"><i style="width:${a / mx * 100}%;background:var(--color-primary)"></i></div><b class="text-right">${f(a)}</b>
+          <span class="mini">Anterior</span><div class="comp-barra"><i style="width:${b / mx * 100}%;background:var(--color-accent)"></i></div><span class="text-right">${f(b)}</span></div></div>`;
+    }).join('')}</div>`;
+}
+async function carregarRel() {
+  const r = await api('GET', '/api/relatorio?periodo=' + periodo);
+  const caixas = [['Tempo lido', fmtMin(r.minutos)], ['Páginas', r.paginas], ['Leituras', r.sessoes], ['Dias com leitura', r.dias_com_leitura],
+    ['Livros concluídos', r.livros_concluidos], ['Ritmo', r.ritmo_pag_por_hora ? r.ritmo_pag_por_hora + ' pág/h' : '-'], ['Sequência', r.sequencia + (r.sequencia === 1 ? ' dia' : ' dias')]];
+  $('#cards-rel').innerHTML = caixas.map(([t, v]) => `<div class="rounded-2xl bg-base-100 border border-base-300 p-4"><div class="mini">${t}</div><div class="num mt-1">${esc(v)}</div></div>`).join('');
+  comparativo(r);
+  const max = Math.max(1, ...r.serie.map(s => s.minutos));
+  $('#rel-titulo').textContent = periodo === 'ano' ? 'Minutos lidos por mês' : 'Minutos lidos por dia';
+  $('#barras').innerHTML = r.serie.map(s => `<div class="barra ${s.minutos ? '' : 'vazia'}" style="height:${s.minutos ? Math.max(3, s.minutos / max * 100) : 2}%" title="${esc(s.rotulo)}: ${fmtMin(s.minutos)}, ${s.paginas} pág."></div>`).join('');
+  const passo = r.serie.length > 12 ? 5 : 1;
+  $('#rotulos').innerHTML = r.serie.map((s, k) => `<span>${k % passo === 0 ? esc(s.rotulo) : ''}</span>`).join('');
+  const m = r.meta_semanal_min, pct = m ? Math.min(100, r.minutos_semana_atual / m * 100) : 0;
+  $('#rel-meta').innerHTML = m ? `<div class="mini mb-1">Esta semana: ${fmtMin(r.minutos_semana_atual)} de ${fmtMin(m)}</div><progress class="progress progress-accent h-2.5 w-full" value="${pct}" max="100"></progress>`
+    : '<div class="mini">Sem meta semanal definida (opcional, nos Ajustes).</div>';
+}
+
+/* ------------------------------------------------ perfil */
+async function carregarPerfil() {
+  const [p] = await Promise.all([api('GET', '/api/perfil'), api('GET', '/api/livros').then(l => livros = l)]);
+  $('#pf-avatar').textContent = (p.nome || 'L').trim().charAt(0).toUpperCase();
+  nomeEditando(false, p.nome);
+  const res = [[p.livros, 'livros'], [fmtMin(p.minutos), 'tempo de leitura'], [p.sessoes, 'sessões'], [p.sequencia + (p.sequencia === 1 ? ' dia' : ' dias'), 'de sequência']];
+  $('#pf-resumo').innerHTML = res.map(([v, t]) => `<div><div class="titulo text-xl leading-none">${esc(v)}</div><div class="mini mt-1">${t}</div></div>`).join('');
+  const slots = [0, 1, 2].map(i => p.favoritos[i]);
+  $('#pf-favoritos').innerHTML = slots.map(l => l
+    ? `<div class="slot-fav" data-id="${l.id}"><button class="block w-full" data-a="abrir" aria-label="Abrir ${esc(l.titulo)}">${capaHtml(l)}</button>
+        <button class="btn btn-circle btn-xs absolute -top-2 -right-2 bg-base-100" data-a="fav" aria-label="Remover dos favoritos" title="Remover"><i class="bi bi-x-lg"></i></button></div>`
+    : `<div class="slot-fav"><button class="slot-vazio" data-a="addfav"><span><i class="bi bi-plus-lg text-lg"></i><br>Adicionar</span></button></div>`).join('');
+  const ob = p.conquistas.filter(c => c.obtida).length;
+  $('#pf-conq-n').textContent = `${ob} de ${p.conquistas.length}`;
+  $('#pf-conquistas').innerHTML = [...p.conquistas].sort((a, b) => b.obtida - a.obtida).map(c => `<div class="conquista ${c.obtida ? 'obtida' : ''}" title="${esc(c.descricao)}">
+    <div class="medalha"><i class="bi ${c.icone}"></i></div><div class="min-w-0 flex-1"><div class="font-semibold text-sm leading-tight">${esc(c.titulo)}</div>
+    <div class="mini">${esc(c.descricao)}</div>${c.obtida ? '' : `<progress class="progress progress-accent h-1 w-full mt-1" value="${c.atual}" max="${c.alvo}"></progress>`}</div></div>`).join('');
+  const st = [['bi-fire', p.sequencia, 'Ofensiva atual'], ['bi-trophy', p.melhor_sequencia, 'Melhor ofensiva'], ['bi-calendar-check', p.dias_ativos, 'Dias ativos'],
+    ['bi-layers', p.sessoes, 'Sessões totais'], ['bi-lightbulb', p.insights, 'Insights totais'], ['bi-file-earmark-text', p.paginas, 'Páginas totais'],
+    ['bi-clock', p.horas + ' h', 'Horas lidas'], ['bi-stopwatch', p.media_sessao_min + ' min', 'Tempo médio de sessão'], ['bi-check2-circle', p.livros_lidos, 'Livros finalizados']];
+  $('#pf-stats').innerHTML = st.map(([ic, v, t]) => `<div class="rounded-2xl bg-base-100 border border-base-300 p-4"><i class="bi ${ic} text-accent"></i><div class="num mt-1">${esc(v)}</div><div class="mini">${t}</div></div>`).join('');
+}
+function nomeEditando(edit, nome) {
+  const box = $('#pf-nome-box');
+  box.dataset.nome = nome ?? box.dataset.nome ?? '';
+  box.innerHTML = edit
+    ? `<input class="input input-bordered input-sm w-48" id="pf-nome-in" maxlength="40" value="${esc(box.dataset.nome)}" aria-label="Seu nome"><button class="btn btn-primary btn-sm rounded-full" id="pf-nome-ok">Salvar</button><button class="btn btn-ghost btn-sm rounded-full" id="pf-nome-x">Cancelar</button>`
+    : `<h1 class="titulo text-3xl">${esc(box.dataset.nome) || 'Leitor'}</h1><button class="btn btn-outline btn-xs rounded-full" id="pf-nome-ed"><i class="bi bi-pencil"></i> Editar perfil</button>`;
+  if (edit) $('#pf-nome-in').focus();
+}
+$('#pf-nome-box').addEventListener('click', e => {
+  const id = (e.target.closest('button') || {}).id;
+  if (id === 'pf-nome-ed') nomeEditando(true);
+  if (id === 'pf-nome-x') nomeEditando(false);
+  if (id === 'pf-nome-ok') tentar(async () => { await api('POST', '/api/config', { perfil_nome: $('#pf-nome-in').value }); aviso('Perfil atualizado.'); carregarPerfil(); });
+});
+$('#aba-perfil').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  if (b.dataset.a === 'addfav') return abrirFav();
+  const id = +b.closest('[data-id]').dataset.id;
+  tentar(() => acaoLivro(b.dataset.a, id, b));
+});
+function abrirFav() {
+  const livre = livros.filter(l => !l.favorito);
+  $('#fav-lista').innerHTML = livre.length ? livre.map(l => `<div class="achado" data-id="${l.id}">${capaHtml(l)}<div class="min-w-0"><div class="truncate font-semibold">${esc(l.titulo)}</div><div class="mini truncate">${esc(l.autor)} · ${ROT[l.status]}</div></div></div>`).join('')
+    : '<div class="mini p-3">Todos os seus livros já são favoritos, ou a estante está vazia.</div>';
+  $('#modal-fav').showModal();
+}
+$('#fav-fechar').onclick = () => $('#modal-fav').close();
+$('#fav-lista').addEventListener('click', e => {
+  const a = e.target.closest('[data-id]'); if (!a) return;
+  tentar(async () => { await api('PUT', '/api/livros/' + a.dataset.id, { favorito: true }); $('#modal-fav').close(); await recarregarLivros(); });
+});
+
+/* ------------------------------------------------ ajustes */
+async function carregarCfg() {
+  const c = await api('GET', '/api/config');
+  $('#cfg-meta').value = c.meta_semanal_min; $('#cfg-meta-dia').value = c.meta_diaria_min;
+  $('#cfg-backup-info').textContent = c.backup_ultimo ? 'Último backup: ' + fmtData(c.backup_ultimo) : 'Ainda sem backup.';
+  $('#cfg-gkey').value = '';
+  $('#cfg-gkey-info').textContent = c.google_key_definida ? 'Chave salva (termina em ' + c.google_key_final + '). A busca usa o Google Books primeiro.' : 'Sem chave: a busca usa a Open Library primeiro.';
+}
+$('#cfg-gkey-salvar').onclick = () => tentar(async () => {
+  await api('POST', '/api/config', { google_books_key: $('#cfg-gkey').value });
+  aviso('Chave atualizada.'); await carregarCfg();
+});
+$('#cfg-salvar').onclick = () => tentar(async () => {
+  await api('POST', '/api/config', { meta_semanal_min: $('#cfg-meta').value || 0, meta_diaria_min: $('#cfg-meta-dia').value || 0 }); aviso('Metas salvas.');
+});
+$('#cfg-backup').onclick = () => tentar(async () => {
+  const r = await api('POST', '/api/backup', {});
+  $('#cfg-backup-info').textContent = `Salvo: ${r.arquivo} (pasta ${r.pasta})`; aviso('Backup feito.');
+});
+
+/* ------------------------------------------------ inicio do app */
+tentar(async () => {
+  livros = await api('GET', '/api/livros');
+  filtro = livros.some(l => l.status === 'lendo') ? 'lendo' : 'todos';
+  renderEstante(); atualizarBadge();
+  const h = location.hash.slice(1);
+  pintarBotaoSessao();
+  mostrar(CARREGAR[h] ? h : 'inicio');  // permite abrir direto numa aba, ex.: http://127.0.0.1:47616/#revisao
+});
+</script>
+</body>
+</html>

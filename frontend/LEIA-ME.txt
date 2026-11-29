@@ -1,0 +1,3 @@
+Pasta do visual (opcional). O app roda sem ela: o CSS pronto ja esta em ../static/tailwind.css.
+Para mudar o visual: instale o Node.js, rode "npm install" aqui e depois "npm run build"
+(ou "npm run dev" para recompilar ao salvar). O HTML esta em ../index.html.

@@ -1,0 +1,11 @@
+# dados pessoais (banco, chave do Google Books, capas, backups, logs)
+dados/
+
+# python
+__pycache__/
+*.pyc
+
+# sistema
+Thumbs.db
+.DS_Store
+.env
